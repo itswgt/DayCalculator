@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root[data-theme="light"] {
+    --bg:          #f4f3f0;
+    --surface:     #ffffff;
+    --surface2:    #f9f8f6;
+    --border:      #dddbd6;
+    --border2:     #e8e6e1;
+    --text:        #1c1b18;
+    --text-muted:  #8c8a84;
+    --text-dim:    #c4c2bc;
+    --sep:         #c8c6c0;
+    --accent:      #2a5298;
+    --accent2:     #4a6fae;
+    --tab-bg:      #eceae5;
+    --tab-active:  #ffffff;
+    --tab-text:    #9c9a94;
+    --tab-at:      #1c1b18;
+    --today-bg:    #eef4ee;
+    --today-text:  #2d6a2d;
+    --today-bdr:   #bcd8bc;
+    --toggle-bg:   #dddbd6;
+    --toggle-knob: #2a5298;
+    --clear-bg:    #f4f3f0;
+    --clear-bdr:   #dddbd6;
+    --clear-text:  #8c8a84;
+    --clear-hbg:   #eceae5;
+    --clear-htxt:  #1c1b18;
+  }
+  :root[data-theme="dark"] {
+    --bg:          #141412;
+    --surface:     #1c1b18;
+    --surface2:    #181714;
+    --border:      #2e2c28;
+    --border2:     #252420;
+    --text:        #e8e6e0;
+    --text-muted:  #6c6a64;
+    --text-dim:    #3c3a34;
+    --sep:         #3e3c38;
+    --accent:      #6b8fd4;
+    --accent2:     #8aa4d8;
+    --tab-bg:      #181714;
+    --tab-active:  #252420;
+    --tab-text:    #6c6a64;
+    --tab-at:      #e8e6e0;
+    --today-bg:    #1a2a1a;
+    --today-text:  #6ab86a;
+    --today-bdr:   #2a482a;
+    --toggle-bg:   #252420;
+    --toggle-knob: #6b8fd4;
+    --clear-bg:    #1c1b18;
+    --clear-bdr:   #2e2c28;
+    --clear-text:  #6c6a64;
+    --clear-hbg:   #252420;
+    --clear-htxt:  #e8e6e0;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 430px;
+    animation: rise 0.4s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.4rem;
+  }
+  .app-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .t-label {
+    font-size: 0.64rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .toggle-track {
+    width: 34px; height: 18px;
+    border-radius: 20px;
+    background: var(--toggle-bg);
+    position: relative;
+    border: 1.5px solid var(--border);
+    transition: background 0.25s;
+  }
+  .toggle-knob {
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--toggle-knob);
+    transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  [data-theme="dark"] .toggle-knob { transform: translateX(16px); }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--tab-bg);
+    border: 1.5px solid var(--border2);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 1.2rem;
+    gap: 2px;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .tab {
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    padding: 0.5rem 0.4rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--tab-text);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab.active {
+    background: var(--tab-active);
+    color: var(--tab-at);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+  .tab:hover:not(.active) { color: var(--text-muted); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .dates {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.2rem;
+  }
+  .arrow {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    text-align: center;
+    user-select: none;
+  }
+
+  .single-card { margin-bottom: 1.2rem; }
+
+  .date-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    cursor: text;
+    transition: border-color 0.2s, background 0.25s;
+  }
+  .date-card:focus-within { border-color: var(--accent); }
+  .date-card.error { border-color: #c0392b88; }
+
+  .card-label {
+    font-size: 0.57rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.38rem;
+    pointer-events: none;
+  }
+
+  .date-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text);
+    caret-color: var(--accent);
+    letter-spacing: 0.03em;
+    padding: 0;
+    display: block;
+  }
+  .date-input::placeholder {
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .result {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem 1.2rem;
+    text-align: center;
+    min-height: 98px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.25s, background 0.25s;
+  }
+  .result.active { border-color: var(--accent2); }
+
+  .result-num {
+    font-size: 3.4rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+    transition: transform 0.12s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .result-num.pop { transform: scale(1.05); }
+
+  .result-unit {
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+  .result-empty {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+    margin-top: 0.55rem;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .stats.show { opacity: 1; }
+
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 0.55rem 0.3rem;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+  .stat-lbl {
+    font-size: 0.55rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+  }
+
+  .today-badge {
+    display: none;
+    margin-top: 0.45rem;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.65rem;
+    border-radius: 4px;
+    background: var(--today-bg);
+    color: var(--today-text);
+    border: 1px solid var(--today-bdr);
+  }
+  .today-badge.show { display: inline-block; }
+
+  .clear-btn {
+    width: 100%;
+    margin-top: 0.7rem;
+    padding: 0.5rem;
+    background: var(--clear-bg);
+    border: 1.5px solid var(--clear-bdr);
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--clear-text);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .clear-btn:hover {
+    background: var(--clear-hbg);
+    color: var(--clear-htxt);
+    border-color: var(--sep);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <span class="app-title">Day Calculator</span>
+    <div class="theme-toggle" onclick="toggleTheme()">
+      <span class="t-label" id="themeLabel">Dark</span>
+      <div class="toggle-track"><div class="toggle-knob"></div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('between')">Between</button>
+    <button class="tab"        onclick="switchTab('since')">Days Since</button>
+    <button class="tab"        onclick="switchTab('until')">Days Until</button>
+  </div>
+
+  <!-- BETWEEN -->
+  <div class="panel active" id="panel-between">
+    <div class="dates">
+      <div class="date-card" id="b-card1" onclick="this.querySelector('input').focus()">
+        <div class="card-label">Start</div>
+        <input class="date-input" id="b-in1" type="text" inputmode="numeric"
+               placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="arrow">→</div>
+      <div class="date-card" id="b-card2" onclick="this.querySelector('input').focus()">
+        <div class="card-label">End</div>
+        <input class="date-input" id="b-in2" type="text" inputmode="numeric"
+               placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="result" id="b-result">
+      <span class="result-empty" id="b-empty">Enter both dates above</span>
+      <div id="b-val" style="display:none">
+        <div class="result-num" id="b-num">0</div>
+        <div class="result-unit">days</div>
+      </div>
+    </div>
+    <div class="stats" id="b-stats">
+      <div class="stat"><div class="stat-val" id="b-weeks">—</div><div class="stat-lbl">Weeks</div></div>
+      <div class="stat"><div class="stat-val" id="b-months">—</div><div class="stat-lbl">Months</div></div>
+      <div class="stat"><div class="stat-val" id="b-years">—</div><div class="stat-lbl">Years</div></div>
+    </div>
+    <button class="clear-btn" onclick="clearPanel('between')">Clear all</button>
+  </div>
+
+  <!-- SINCE -->
+  <div class="panel" id="panel-since">
+    <div class="single-card">
+      <div class="date-card" id="s-card1" onclick="this.querySelector('input').focus()">
+        <div class="card-label">Date</div>
+        <input class="date-input" id="s-in1" type="text" inputmode="numeric"
+               placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="result" id="s-result">
+      <span class="result-empty" id="s-empty">Enter a date above</span>
+      <div id="s-val" style="display:none">
+        <div class="result-num" id="s-num">0</div>
+        <div class="result-unit" id="s-unit">days ago</div>
+        <div class="today-badge" id="s-today">That's today!</div>
+      </div>
+    </div>
+    <div class="stats" id="s-stats">
+      <div class="stat"><div class="stat-val" id="s-weeks">—</div><div class="stat-lbl">Weeks</div></div>
+      <div class="stat"><div class="stat-val" id="s-months">—</div><div class="stat-lbl">Months</div></div>
+      <div class="stat"><div class="stat-val" id="s-years">—</div><div class="stat-lbl">Years</div></div>
+    </div>
+    <button class="clear-btn" onclick="clearPanel('since')">Clear all</button>
+  </div>
+
+  <!-- UNTIL -->
+  <div class="panel" id="panel-until">
+    <div class="single-card">
+      <div class="date-card" id="u-card1" onclick="this.querySelector('input').focus()">
+        <div class="card-label">Target Date</div>
+        <input class="date-input" id="u-in1" type="text" inputmode="numeric"
+               placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="result" id="u-result">
+      <span class="result-empty" id="u-empty">Enter a target date above</span>
+      <div id="u-val" style="display:none">
+        <div class="result-num" id="u-num">0</div>
+        <div class="result-unit" id="u-unit">days away</div>
+        <div class="today-badge" id="u-today">That's today!</div>
+      </div>
+    </div>
+    <div class="stats" id="u-stats">
+      <div class="stat"><div class="stat-val" id="u-weeks">—</div><div class="stat-lbl">Weeks</div></div>
+      <div class="stat"><div class="stat-val" id="u-months">—</div><div class="stat-lbl">Months</div></div>
+      <div class="stat"><div class="stat-val" id="u-years">—</div><div class="stat-lbl">Years</div></div>
+    </div>
+    <button class="clear-btn" onclick="clearPanel('until')">Clear all</button>
+  </div>
+
+</div>
+<script>
+// ── Theme ─────────────────────────────────────────────────────────────
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeLabel').textContent = dark ? 'Dark' : 'Light';
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((b, i) =>
+    b.classList.toggle('active', ['between','since','until'][i] === tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+// ── Date mask helpers ─────────────────────────────────────────────────
+// Display format: "MM / DD / YYYY"
+// Underlying digits: up to 8, positions mapped as MM(0-1) DD(2-3) YYYY(4-7)
+
+function digitsOnly(v) { return v.replace(/\D/g, ''); }
+
+function applyMask(digits) {
+  // digits = raw digit string, max 8 chars
+  const d = digits.slice(0, 8);
+  if (d.length === 0) return '';
+  let out = d.slice(0, 2);
+  if (d.length > 2) out += ' / ' + d.slice(2, 4);
+  if (d.length > 4) out += ' / ' + d.slice(4, 8);
+  return out;
+}
+
+// Given the masked string, return caret position after `digitCount` digits
+function caretPos(digitCount) {
+  if (digitCount <= 2) return digitCount;
+  if (digitCount <= 4) return 5 + (digitCount - 2);   // "MM / " = 5 chars
+  return 10 + (digitCount - 4);                        // "MM / DD / " = 10 chars
+}
+
+function parseDate(maskedVal) {
+  const d = digitsOnly(maskedVal);
+  if (d.length < 8) return null;
+  const mm = parseInt(d.slice(0, 2), 10);
+  const dd = parseInt(d.slice(2, 4), 10);
+  const yy = parseInt(d.slice(4, 8), 10);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || yy < 1) return null;
+  const date = new Date(yy, mm - 1, dd);
+  if (date.getMonth() !== mm - 1 || date.getDate() !== dd) return null;
+  return date;
+}
+
+// ── Bind a masked input ───────────────────────────────────────────────
+function bindInput(inputEl, cardEl, onChange) {
+  // Block non-numeric keys (allow control keys)
+  inputEl.addEventListener('keydown', function(e) {
+    const ctrl = e.ctrlKey || e.metaKey;
+    const nav  = ['Backspace','Delete','ArrowLeft','ArrowRight',
+                  'ArrowUp','ArrowDown','Tab','Home','End','Enter'].includes(e.key);
+    if (ctrl || nav) return;
+    if (!/^\d$/.test(e.key)) e.preventDefault();
+  });
+
+  inputEl.addEventListener('input', function() {
+    const raw     = digitsOnly(this.value).slice(0, 8);
+    const masked  = applyMask(raw);
+    const pos     = caretPos(raw.length);
+    this.value    = masked;
+    try { this.setSelectionRange(pos, pos); } catch(_) {}
+
+    // Error highlight
+    cardEl.classList.remove('error');
+    if (raw.length === 8 && !parseDate(masked)) cardEl.classList.add('error');
+    if (raw.length < 8)                          cardEl.classList.remove('error');
+
+    onChange();
+  });
+
+  inputEl.addEventListener('paste', function(e) {
+    e.preventDefault();
+    const text   = (e.clipboardData || window.clipboardData).getData('text');
+    const raw    = digitsOnly(text).slice(0, 8);
+    const masked = applyMask(raw);
+    this.value   = masked;
+    cardEl.classList.remove('error');
+    if (raw.length === 8 && !parseDate(masked)) cardEl.classList.add('error');
+    onChange();
+  });
+}
+
+// ── Animate pop ───────────────────────────────────────────────────────
+function animatePop(el, val) {
+  const prev = el.textContent;
+  el.textContent = val;
+  if (prev !== val) {
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+    setTimeout(() => el.classList.remove('pop'), 200);
+  }
+}
+
+// ── Result helpers ────────────────────────────────────────────────────
+function showResult(p, days) {
+  document.getElementById(p+'-empty').style.display = 'none';
+  document.getElementById(p+'-val').style.display   = '';
+  document.getElementById(p+'-result').classList.add('active');
+  animatePop(document.getElementById(p+'-num'), days.toLocaleString());
+  document.getElementById(p+'-weeks').textContent  = Math.floor(days / 7).toLocaleString();
+  document.getElementById(p+'-months').textContent = (days / 30.44).toFixed(1);
+  document.getElementById(p+'-years').textContent  = (days / 365.25).toFixed(2);
+  document.getElementById(p+'-stats').classList.add('show');
+}
+
+function hideResult(p) {
+  document.getElementById(p+'-empty').style.display = '';
+  document.getElementById(p+'-val').style.display   = 'none';
+  document.getElementById(p+'-result').classList.remove('active');
+  document.getElementById(p+'-stats').classList.remove('show');
+}
+
+// ── Calculators ───────────────────────────────────────────────────────
+function calcBetween() {
+  const d1 = parseDate(document.getElementById('b-in1').value);
+  const d2 = parseDate(document.getElementById('b-in2').value);
+  if (d1 && d2) showResult('b', Math.abs(Math.round((d2 - d1) / 86400000)));
+  else          hideResult('b');
+}
+
+function calcSince() {
+  const d1 = parseDate(document.getElementById('s-in1').value);
+  if (d1) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const diff  = Math.round((today - d1) / 86400000);
+    showResult('s', Math.abs(diff));
+    document.getElementById('s-unit').textContent = diff >= 0 ? 'days ago' : 'days from now';
+    document.getElementById('s-today').classList.toggle('show', diff === 0);
+  } else {
+    hideResult('s');
+  }
+}
+
+function calcUntil() {
+  const d1 = parseDate(document.getElementById('u-in1').value);
+  if (d1) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const diff  = Math.round((d1 - today) / 86400000);
+    showResult('u', Math.abs(diff));
+    document.getElementById('u-unit').textContent = diff >= 0 ? 'days away' : 'days ago';
+    document.getElementById('u-today').classList.toggle('show', diff === 0);
+  } else {
+    hideResult('u');
+  }
+}
+
+// ── Clear ─────────────────────────────────────────────────────────────
+function clearPanel(tab) {
+  const map = {
+    between: [['b-in1','b-card1'],['b-in2','b-card2']],
+    since:   [['s-in1','s-card1']],
+    until:   [['u-in1','u-card1']]
+  };
+  const prefix = tab[0] === 'b' ? 'b' : tab[0] === 's' ? 's' : 'u';
+  map[tab].forEach(([inId, cardId]) => {
+    document.getElementById(inId).value = '';
+    document.getElementById(cardId).classList.remove('error');
+  });
+  hideResult(prefix);
+  document.getElementById(map[tab][0][0]).focus();
+}
+
+// ── Wire up ───────────────────────────────────────────────────────────
+bindInput(document.getElementById('b-in1'), document.getElementById('b-card1'), calcBetween);
+bindInput(document.getElementById('b-in2'), document.getElementById('b-card2'), calcBetween);
+bindInput(document.getElementById('s-in1'), document.getElementById('s-card1'), calcSince);
+bindInput(document.getElementById('u-in1'), document.getElementById('u-card1'), calcUntil);
+</script>
+</body>
+</html>
