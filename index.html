@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -93,10 +93,9 @@
     margin-bottom: 1.4rem;
   }
   .app-title {
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     color: var(--text-muted);
   }
 
@@ -106,6 +105,7 @@
     gap: 0.45rem;
     cursor: pointer;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
   .t-label {
     font-size: 0.64rem;
@@ -154,6 +154,8 @@
     color: var(--tab-text);
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
   .tab.active {
     background: var(--tab-active);
@@ -202,6 +204,7 @@
     pointer-events: none;
   }
 
+  /* Single text input — shown on desktop */
   .date-input {
     width: 100%;
     background: transparent;
@@ -215,10 +218,52 @@
     letter-spacing: 0.03em;
     padding: 0;
     display: block;
+    -webkit-appearance: none;
   }
   .date-input::placeholder {
     color: var(--text-dim);
     font-weight: 400;
+  }
+
+  /* Mobile segmented row — shown on touch devices */
+  .seg-row {
+    display: none;
+    align-items: center;
+    gap: 0;
+  }
+  .seg-row .sep {
+    color: var(--sep);
+    font-size: 0.95rem;
+    padding: 0 3px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .seg-row input {
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text);
+    caret-color: var(--accent);
+    text-align: center;
+    padding: 0;
+    -webkit-appearance: none;
+    -moz-appearance: textfield;
+    appearance: none;
+  }
+  .seg-row input::-webkit-outer-spin-button,
+  .seg-row input::-webkit-inner-spin-button { display: none; }
+  .seg-row input::placeholder { color: var(--text-dim); font-weight: 400; }
+  .seg-row input[data-seg="mm"] { width: 30px; }
+  .seg-row input[data-seg="dd"] { width: 30px; }
+  .seg-row input[data-seg="yy"] { width: 52px; }
+
+  /* On touch devices swap which one shows */
+  @media (hover: none) and (pointer: coarse) {
+    .date-input { display: none; }
+    .seg-row    { display: flex; }
   }
 
   .result {
@@ -320,6 +365,8 @@
     color: var(--clear-text);
     cursor: pointer;
     transition: background 0.15s, color 0.15s, border-color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
   .clear-btn:hover {
     background: var(--clear-hbg);
@@ -334,7 +381,7 @@
   <div class="topbar">
     <span class="app-title">Day Calculator</span>
     <div class="theme-toggle" onclick="toggleTheme()">
-      <span class="t-label" id="themeLabel">Dark</span>
+      <span class="t-label" id="themeLabel"></span>
       <div class="toggle-track"><div class="toggle-knob"></div></div>
     </div>
   </div>
@@ -348,16 +395,30 @@
   <!-- BETWEEN -->
   <div class="panel active" id="panel-between">
     <div class="dates">
-      <div class="date-card" id="b-card1" onclick="this.querySelector('input').focus()">
+      <div class="date-card" id="b-card1" onclick="focusCard(this)">
         <div class="card-label">Start</div>
         <input class="date-input" id="b-in1" type="text" inputmode="numeric"
                placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+        <div class="seg-row" id="b-seg1">
+          <input type="tel" data-seg="mm" data-group="b1" placeholder="MM" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="dd" data-group="b1" placeholder="DD" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="yy" data-group="b1" placeholder="YYYY" maxlength="4">
+        </div>
       </div>
       <div class="arrow">→</div>
-      <div class="date-card" id="b-card2" onclick="this.querySelector('input').focus()">
+      <div class="date-card" id="b-card2" onclick="focusCard(this)">
         <div class="card-label">End</div>
         <input class="date-input" id="b-in2" type="text" inputmode="numeric"
                placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+        <div class="seg-row" id="b-seg2">
+          <input type="tel" data-seg="mm" data-group="b2" placeholder="MM" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="dd" data-group="b2" placeholder="DD" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="yy" data-group="b2" placeholder="YYYY" maxlength="4">
+        </div>
       </div>
     </div>
     <div class="result" id="b-result">
@@ -372,16 +433,23 @@
       <div class="stat"><div class="stat-val" id="b-months">—</div><div class="stat-lbl">Months</div></div>
       <div class="stat"><div class="stat-val" id="b-years">—</div><div class="stat-lbl">Years</div></div>
     </div>
-    <button class="clear-btn" onclick="clearPanel('between')">Clear all</button>
+    <button class="clear-btn" onclick="clearPanel('between')">Clear</button>
   </div>
 
   <!-- SINCE -->
   <div class="panel" id="panel-since">
     <div class="single-card">
-      <div class="date-card" id="s-card1" onclick="this.querySelector('input').focus()">
+      <div class="date-card" id="s-card1" onclick="focusCard(this)">
         <div class="card-label">Date</div>
         <input class="date-input" id="s-in1" type="text" inputmode="numeric"
                placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+        <div class="seg-row" id="s-seg1">
+          <input type="tel" data-seg="mm" data-group="s1" placeholder="MM" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="dd" data-group="s1" placeholder="DD" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="yy" data-group="s1" placeholder="YYYY" maxlength="4">
+        </div>
       </div>
     </div>
     <div class="result" id="s-result">
@@ -397,16 +465,23 @@
       <div class="stat"><div class="stat-val" id="s-months">—</div><div class="stat-lbl">Months</div></div>
       <div class="stat"><div class="stat-val" id="s-years">—</div><div class="stat-lbl">Years</div></div>
     </div>
-    <button class="clear-btn" onclick="clearPanel('since')">Clear all</button>
+    <button class="clear-btn" onclick="clearPanel('since')">Clear</button>
   </div>
 
   <!-- UNTIL -->
   <div class="panel" id="panel-until">
     <div class="single-card">
-      <div class="date-card" id="u-card1" onclick="this.querySelector('input').focus()">
+      <div class="date-card" id="u-card1" onclick="focusCard(this)">
         <div class="card-label">Target Date</div>
         <input class="date-input" id="u-in1" type="text" inputmode="numeric"
                placeholder="MM / DD / YYYY" maxlength="14" autocomplete="off" spellcheck="false">
+        <div class="seg-row" id="u-seg1">
+          <input type="tel" data-seg="mm" data-group="u1" placeholder="MM" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="dd" data-group="u1" placeholder="DD" maxlength="2">
+          <span class="sep">/</span>
+          <input type="tel" data-seg="yy" data-group="u1" placeholder="YYYY" maxlength="4">
+        </div>
       </div>
     </div>
     <div class="result" id="u-result">
@@ -422,16 +497,33 @@
       <div class="stat"><div class="stat-val" id="u-months">—</div><div class="stat-lbl">Months</div></div>
       <div class="stat"><div class="stat-val" id="u-years">—</div><div class="stat-lbl">Years</div></div>
     </div>
-    <button class="clear-btn" onclick="clearPanel('until')">Clear all</button>
+    <button class="clear-btn" onclick="clearPanel('until')">Clear</button>
   </div>
 
 </div>
 <script>
-// ── Theme ─────────────────────────────────────────────────────────────
+// ── System theme detection ────────────────────────────────────────────
+(function() {
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+  document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('themeLabel').textContent = prefersDark ? 'Light' : 'Dark';
+  });
+  // Listen for OS theme changes
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
+    if (!document.documentElement.getAttribute('data-theme-manual')) {
+      document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+      document.getElementById('themeLabel').textContent = e.matches ? 'Light' : 'Dark';
+    }
+  });
+})();
+
+// ── Theme toggle ──────────────────────────────────────────────────────
 function toggleTheme() {
   const html = document.documentElement;
   const dark = html.getAttribute('data-theme') === 'dark';
   html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  html.setAttribute('data-theme-manual', '1'); // user overrode system
   document.getElementById('themeLabel').textContent = dark ? 'Dark' : 'Light';
 }
 
@@ -443,27 +535,33 @@ function switchTab(tab) {
   document.getElementById('panel-' + tab).classList.add('active');
 }
 
-// ── Date mask helpers ─────────────────────────────────────────────────
-// Display format: "MM / DD / YYYY"
-// Underlying digits: up to 8, positions mapped as MM(0-1) DD(2-3) YYYY(4-7)
+// ── Focus helper ──────────────────────────────────────────────────────
+function focusCard(card) {
+  const seg = card.querySelector('.seg-row input');
+  const txt = card.querySelector('.date-input');
+  if (seg && getComputedStyle(seg.closest('.seg-row')).display !== 'none') {
+    seg.focus();
+  } else if (txt) {
+    txt.focus();
+  }
+}
 
+// ── Date mask (desktop) ───────────────────────────────────────────────
 function digitsOnly(v) { return v.replace(/\D/g, ''); }
 
 function applyMask(digits) {
-  // digits = raw digit string, max 8 chars
   const d = digits.slice(0, 8);
-  if (d.length === 0) return '';
+  if (!d.length) return '';
   let out = d.slice(0, 2);
   if (d.length > 2) out += ' / ' + d.slice(2, 4);
   if (d.length > 4) out += ' / ' + d.slice(4, 8);
   return out;
 }
 
-// Given the masked string, return caret position after `digitCount` digits
 function caretPos(digitCount) {
   if (digitCount <= 2) return digitCount;
-  if (digitCount <= 4) return 5 + (digitCount - 2);   // "MM / " = 5 chars
-  return 10 + (digitCount - 4);                        // "MM / DD / " = 10 chars
+  if (digitCount <= 4) return 5 + (digitCount - 2);
+  return 10 + (digitCount - 4);
 }
 
 function parseDate(maskedVal) {
@@ -478,9 +576,7 @@ function parseDate(maskedVal) {
   return date;
 }
 
-// ── Bind a masked input ───────────────────────────────────────────────
-function bindInput(inputEl, cardEl, onChange) {
-  // Block non-numeric keys (allow control keys)
+function bindDesktopInput(inputEl, cardEl, onChange) {
   inputEl.addEventListener('keydown', function(e) {
     const ctrl = e.ctrlKey || e.metaKey;
     const nav  = ['Backspace','Delete','ArrowLeft','ArrowRight',
@@ -490,17 +586,12 @@ function bindInput(inputEl, cardEl, onChange) {
   });
 
   inputEl.addEventListener('input', function() {
-    const raw     = digitsOnly(this.value).slice(0, 8);
-    const masked  = applyMask(raw);
-    const pos     = caretPos(raw.length);
-    this.value    = masked;
+    const raw    = digitsOnly(this.value).slice(0, 8);
+    const masked = applyMask(raw);
+    const pos    = caretPos(raw.length);
+    this.value   = masked;
     try { this.setSelectionRange(pos, pos); } catch(_) {}
-
-    // Error highlight
-    cardEl.classList.remove('error');
-    if (raw.length === 8 && !parseDate(masked)) cardEl.classList.add('error');
-    if (raw.length < 8)                          cardEl.classList.remove('error');
-
+    cardEl.classList.toggle('error', raw.length === 8 && !parseDate(masked));
     onChange();
   });
 
@@ -510,10 +601,118 @@ function bindInput(inputEl, cardEl, onChange) {
     const raw    = digitsOnly(text).slice(0, 8);
     const masked = applyMask(raw);
     this.value   = masked;
-    cardEl.classList.remove('error');
-    if (raw.length === 8 && !parseDate(masked)) cardEl.classList.add('error');
+    cardEl.classList.toggle('error', raw.length === 8 && !parseDate(masked));
     onChange();
   });
+}
+
+// ── Segmented inputs (mobile) ─────────────────────────────────────────
+// State per group
+const segState = {};
+
+function initSegGroup(groupId, cardEl, nextGroupId, onChange) {
+  segState[groupId] = { mm: '', dd: '', yy: '' };
+
+  const inputs = document.querySelectorAll(`[data-group="${groupId}"]`);
+
+  function getDate() {
+    const s  = segState[groupId];
+    if (!s.mm || !s.dd || !s.yy || s.yy.length < 4) return null;
+    const mm = parseInt(s.mm, 10);
+    const dd = parseInt(s.dd, 10);
+    const yy = parseInt(s.yy, 10);
+    if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || yy < 1) return null;
+    const d = new Date(yy, mm - 1, dd);
+    if (d.getMonth() !== mm - 1 || d.getDate() !== dd) return null;
+    return d;
+  }
+
+  function nextInput(seg) {
+    const order = ['mm','dd','yy'];
+    const idx   = order.indexOf(seg);
+    if (idx < order.length - 1)
+      return document.querySelector(`[data-group="${groupId}"][data-seg="${order[idx+1]}"]`);
+    // jump to next group if provided
+    if (nextGroupId)
+      return document.querySelector(`[data-group="${nextGroupId}"][data-seg="mm"]`);
+    return null;
+  }
+
+  function prevInput(seg) {
+    const order = ['mm','dd','yy'];
+    const idx   = order.indexOf(seg);
+    if (idx > 0)
+      return document.querySelector(`[data-group="${groupId}"][data-seg="${order[idx-1]}"]`);
+    return null;
+  }
+
+  inputs.forEach(input => {
+    input.addEventListener('input', function() {
+      const seg = this.dataset.seg;
+      let val   = this.value.replace(/\D/g, '');
+
+      if (seg === 'mm') {
+        if (val.length === 1 && parseInt(val) > 1) val = val.padStart(2, '0');
+        if (val.length >= 2) {
+          let m = parseInt(val.slice(0, 2));
+          if (m < 1) m = 1; if (m > 12) m = 12;
+          val = String(m).padStart(2, '0');
+        }
+      }
+      if (seg === 'dd') {
+        if (val.length === 1 && parseInt(val) > 3) val = val.padStart(2, '0');
+        if (val.length >= 2) {
+          let d = parseInt(val.slice(0, 2));
+          if (d < 1) d = 1; if (d > 31) d = 31;
+          val = String(d).padStart(2, '0');
+        }
+      }
+      if (seg === 'yy') {
+        val = val.slice(0, 4);
+      }
+
+      this.value             = val;
+      segState[groupId][seg] = val;
+
+      const maxLen = seg === 'yy' ? 4 : 2;
+      if (val.length >= maxLen) {
+        const nxt = nextInput(seg);
+        if (nxt) nxt.focus();
+      }
+
+      // Error highlight
+      const d = getDate();
+      const hasAll = segState[groupId].mm && segState[groupId].dd && segState[groupId].yy.length === 4;
+      cardEl.classList.toggle('error', hasAll && !d);
+
+      onChange();
+    });
+
+    input.addEventListener('keydown', function(e) {
+      if (e.key === 'Backspace' && this.value === '') {
+        const prv = prevInput(this.dataset.seg);
+        if (prv) prv.focus();
+      }
+    });
+
+    input.addEventListener('focus', function() { this.select(); });
+
+    // expand short year on blur
+    input.addEventListener('blur', function() {
+      if (this.dataset.seg === 'yy') {
+        let val = this.value.replace(/\D/g, '');
+        if (val.length === 2) {
+          val = String(2000 + parseInt(val, 10));
+          this.value             = val;
+          segState[groupId].yy  = val;
+          onChange();
+        }
+      }
+    });
+  });
+
+  // expose getDate for calculations
+  return getDate;
 }
 
 // ── Animate pop ───────────────────────────────────────────────────────
@@ -529,11 +728,15 @@ function animatePop(el, val) {
 }
 
 // ── Result helpers ────────────────────────────────────────────────────
-function showResult(p, days) {
+function showResult(p, days, unit, showToday) {
   document.getElementById(p+'-empty').style.display = 'none';
   document.getElementById(p+'-val').style.display   = '';
   document.getElementById(p+'-result').classList.add('active');
   animatePop(document.getElementById(p+'-num'), days.toLocaleString());
+  if (document.getElementById(p+'-unit'))
+    document.getElementById(p+'-unit').textContent = unit || 'days';
+  if (document.getElementById(p+'-today'))
+    document.getElementById(p+'-today').classList.toggle('show', !!showToday);
   document.getElementById(p+'-weeks').textContent  = Math.floor(days / 7).toLocaleString();
   document.getElementById(p+'-months').textContent = (days / 30.44).toFixed(1);
   document.getElementById(p+'-years').textContent  = (days / 365.25).toFixed(2);
@@ -547,61 +750,76 @@ function hideResult(p) {
   document.getElementById(p+'-stats').classList.remove('show');
 }
 
+// ── Detect if mobile seg inputs are visible ───────────────────────────
+function isMobile() {
+  const seg = document.querySelector('.seg-row');
+  return seg && getComputedStyle(seg).display !== 'none';
+}
+
 // ── Calculators ───────────────────────────────────────────────────────
+// We hold references to mobile getDate functions
+let getB1, getB2, getS1, getU1;
+
 function calcBetween() {
-  const d1 = parseDate(document.getElementById('b-in1').value);
-  const d2 = parseDate(document.getElementById('b-in2').value);
+  const d1 = isMobile() ? getB1() : parseDate(document.getElementById('b-in1').value);
+  const d2 = isMobile() ? getB2() : parseDate(document.getElementById('b-in2').value);
   if (d1 && d2) showResult('b', Math.abs(Math.round((d2 - d1) / 86400000)));
   else          hideResult('b');
 }
 
 function calcSince() {
-  const d1 = parseDate(document.getElementById('s-in1').value);
+  const d1 = isMobile() ? getS1() : parseDate(document.getElementById('s-in1').value);
   if (d1) {
     const today = new Date(); today.setHours(0,0,0,0);
     const diff  = Math.round((today - d1) / 86400000);
-    showResult('s', Math.abs(diff));
-    document.getElementById('s-unit').textContent = diff >= 0 ? 'days ago' : 'days from now';
-    document.getElementById('s-today').classList.toggle('show', diff === 0);
-  } else {
-    hideResult('s');
-  }
+    showResult('s', Math.abs(diff), diff >= 0 ? 'days ago' : 'days from now', diff === 0);
+  } else hideResult('s');
 }
 
 function calcUntil() {
-  const d1 = parseDate(document.getElementById('u-in1').value);
+  const d1 = isMobile() ? getU1() : parseDate(document.getElementById('u-in1').value);
   if (d1) {
     const today = new Date(); today.setHours(0,0,0,0);
     const diff  = Math.round((d1 - today) / 86400000);
-    showResult('u', Math.abs(diff));
-    document.getElementById('u-unit').textContent = diff >= 0 ? 'days away' : 'days ago';
-    document.getElementById('u-today').classList.toggle('show', diff === 0);
-  } else {
-    hideResult('u');
-  }
+    showResult('u', Math.abs(diff), diff >= 0 ? 'days away' : 'days ago', diff === 0);
+  } else hideResult('u');
 }
 
 // ── Clear ─────────────────────────────────────────────────────────────
 function clearPanel(tab) {
-  const map = {
-    between: [['b-in1','b-card1'],['b-in2','b-card2']],
-    since:   [['s-in1','s-card1']],
-    until:   [['u-in1','u-card1']]
-  };
-  const prefix = tab[0] === 'b' ? 'b' : tab[0] === 's' ? 's' : 'u';
-  map[tab].forEach(([inId, cardId]) => {
-    document.getElementById(inId).value = '';
-    document.getElementById(cardId).classList.remove('error');
-  });
-  hideResult(prefix);
-  document.getElementById(map[tab][0][0]).focus();
+  if (tab === 'between') {
+    ['b-in1','b-in2'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+    ['b-card1','b-card2'].forEach(id => document.getElementById(id).classList.remove('error'));
+    document.querySelectorAll('[data-group="b1"],[data-group="b2"]').forEach(i => { i.value=''; });
+    segState['b1'] = {mm:'',dd:'',yy:''}; segState['b2'] = {mm:'',dd:'',yy:''};
+    hideResult('b');
+  } else if (tab === 'since') {
+    const el = document.getElementById('s-in1'); if(el) el.value='';
+    document.getElementById('s-card1').classList.remove('error');
+    document.querySelectorAll('[data-group="s1"]').forEach(i => { i.value=''; });
+    segState['s1'] = {mm:'',dd:'',yy:''};
+    hideResult('s');
+  } else {
+    const el = document.getElementById('u-in1'); if(el) el.value='';
+    document.getElementById('u-card1').classList.remove('error');
+    document.querySelectorAll('[data-group="u1"]').forEach(i => { i.value=''; });
+    segState['u1'] = {mm:'',dd:'',yy:''};
+    hideResult('u');
+  }
 }
 
-// ── Wire up ───────────────────────────────────────────────────────────
-bindInput(document.getElementById('b-in1'), document.getElementById('b-card1'), calcBetween);
-bindInput(document.getElementById('b-in2'), document.getElementById('b-card2'), calcBetween);
-bindInput(document.getElementById('s-in1'), document.getElementById('s-card1'), calcSince);
-bindInput(document.getElementById('u-in1'), document.getElementById('u-card1'), calcUntil);
+// ── Wire up everything ────────────────────────────────────────────────
+// Desktop inputs
+bindDesktopInput(document.getElementById('b-in1'), document.getElementById('b-card1'), calcBetween);
+bindDesktopInput(document.getElementById('b-in2'), document.getElementById('b-card2'), calcBetween);
+bindDesktopInput(document.getElementById('s-in1'), document.getElementById('s-card1'), calcSince);
+bindDesktopInput(document.getElementById('u-in1'), document.getElementById('u-card1'), calcUntil);
+
+// Mobile segmented inputs — b1 jumps to b2 on year completion
+getB1 = initSegGroup('b1', document.getElementById('b-card1'), 'b2', calcBetween);
+getB2 = initSegGroup('b2', document.getElementById('b-card2'), null, calcBetween);
+getS1 = initSegGroup('s1', document.getElementById('s-card1'), null, calcSince);
+getU1 = initSegGroup('u1', document.getElementById('u-card1'), null, calcUntil);
 </script>
 </body>
 </html>
